@@ -18,6 +18,7 @@ package v1alpha1
 
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 )
 
 // SecretClassSpec defines the desired state of SecretClass
@@ -151,5 +152,9 @@ type SecretClassList struct {
 }
 
 func init() {
-	SchemeBuilder.Register(&SecretClass{}, &SecretClassList{})
+	SchemeBuilder.Register(func(scheme *runtime.Scheme) error {
+		scheme.AddKnownTypes(GroupVersion, &SecretClass{}, &SecretClassList{})
+		metav1.AddToGroupVersion(scheme, GroupVersion)
+		return nil
+	})
 }
