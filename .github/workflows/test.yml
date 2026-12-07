@@ -70,12 +70,7 @@ jobs:
           pods=$(kubectl -n "$ns" get pods -l app.kubernetes.io/name=secret-operator,app.kubernetes.io/component=csi-node -o json)
           records=$(jq -er '.items[] | [.spec.nodeName, (.spec.containers[] | select(.name == "csi-node") | .image), (.status.containerStatuses[] | select(.name == "csi-node" and .ready) | .imageID)] | @tsv' <<<"$pods")
           test -n "$records"
-          while IFS=
-        env:
-          KIND_K8S_VERSION: ${{ matrix.k8s-version }}
-          CHAINSAW_KUBECONFIG: kind-kubeconfig-${{ matrix.k8s-version }}
-        run: make chainsaw-e2e
-\t' read -r node requested running; do
+          while IFS=$'\t' read -r node requested running; do
             test "$requested" = "$image"
             test -n "$running"
             id=$(docker exec "$node" crictl inspecti "${running#*://}" | jq -er '.status.id')
