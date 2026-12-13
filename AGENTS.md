@@ -63,3 +63,14 @@ Manages Kubernetes secret lifecycle and credential provisioning for the Kubedoop
 - `software.sslmate.com/src/go-pkcs12` - PKCS#12 certificate handling
 
 <!-- MANUAL: -->
+
+### AI Worktree Development Mode
+
+Use a separate Git worktree and a descriptive branch for each task. Reuse a worktree
+provisioned by your development tool. For a manual checkout, run
+`git worktree add -b <branch> .worktree/<task> <base-ref>` from the repository root.
+
+Work and commit in that checkout. If API types change, run `make generate` and
+`make manifests`. Run `make lint` and `make test` before submitting code changes.
+After the work is saved, remove a clean manual checkout with
+`git worktree remove .worktree/<task>`. Let the tool manage its own checkouts.
