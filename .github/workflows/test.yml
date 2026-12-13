@@ -58,6 +58,35 @@ jobs:
           CHAINSAW_KUBECONFIG: kind-kubeconfig-${{ matrix.k8s-version }}
         run: make setup-chainsaw-e2e
 
+      - name: Verify Chainsaw uses the locally built CSI driver
+        env:
+          KUBECONFIG: kind-kubeconfig-${{ matrix.k8s-version }}
+        shell: bash
+        run: |
+          ns=secret-operator-system
+          image=quay.io/zncdatadev/secret-csi-driver:0.0.0-dev
+          kubectl -n "$ns" rollout status daemonset/secret-operator-csi-node --timeout=180s
+          test "$(uname -m)" = x86_64
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          docker image save --platform linux/amd64 -o "$scratch/csi.tar" "$image"
+          config=$(tar -xOf "$scratch/csi.tar" manifest.json | jq -er 'if length == 1 then .[0].Config else error("expected exactly one CSI image platform") end')
+          digest=$(tar -xOf "$scratch/csi.tar" "$config" | sha256sum)
+          expected="sha256:${digest%% *}"
+          printf 'Built CSI image: %s; expected platform config: %s\n' "$image" "$expected"
+          pods=$(kubectl -n "$ns" get pods -l app.kubernetes.io/name=secret-operator,app.kubernetes.io/component=csi-node -o json)
+          records=$(jq -er '.items[] | [.spec.nodeName, (.spec.containers[] | select(.name == "csi-node") | .image), (.status.containerStatuses[] | select(.name == "csi-node" and .ready) | .imageID)] | @tsv' <<<"$pods")
+          test -n "$records"
+          while IFS=$'\t' read -r node requested running; do
+            printf 'Scheduled CSI on %s: requested=%s running=%s\n' "$node" "$requested" "$running"
+            test "$requested" = "$image"
+            test -n "$running"
+            id=$(docker exec "$node" crictl inspecti "${running#*://}" | jq -er '.status.id')
+            printf 'Running CSI config: %s; expected: %s\n' "$id" "$expected"
+            test "$id" = "$expected"
+            printf 'Verified candidate CSI on %s: %s (%s)\n' "$node" "$running" "$id"
+          done <<<"$records"
+
       - name: Test with Chainsaw
         env:
           KIND_K8S_VERSION: ${{ matrix.k8s-version }}
