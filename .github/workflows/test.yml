@@ -90,7 +90,10 @@ jobs:
             printf 'Scheduled CSI on %s: requested=%s running=%s\n' "$node" "$requested" "$running"
             test "$requested" = "$image"
             test -n "$running"
-            id=$(docker exec "$node" crictl inspecti "${running#*://}" | jq -er '.status.id')
+            # Kind import aliases in Pod imageIDs may only be listed in CRI repoDigests.
+            id=$(docker exec "$node" crictl images -o json | jq -er --arg ref "${running#*://}" '
+              [.images[] | select(.id == $ref or any(.repoDigests[]?; . == $ref)) | .id]
+              | if length == 1 then .[0] else error("expected one CRI image for " + $ref) end')
             printf 'Running CSI config: %s; expected: %s\n' "$id" "$expected"
             test "$id" = "$expected"
             printf 'Verified candidate CSI on %s: %s (%s)\n' "$node" "$running" "$id"
