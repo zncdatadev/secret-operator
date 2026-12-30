@@ -105,6 +105,11 @@ jobs:
         run: |
           make docker-build
           make csi-docker-build
+          docker run --rm "quay.io/zncdatadev/secret-operator:$VERSION" --version 2>&1 |
+            jq -e --arg version "$VERSION" '.AppVersion == $version and .GitCommit != "N/A" and .BuildTime != "N/A"'
+          docker run --rm "quay.io/zncdatadev/secret-csi-driver:$VERSION" --version 2>&1 |
+            jq -e --arg version "$VERSION" '.AppVersion == $version and .GitCommit != "N/A" and .BuildTime != "N/A"'
+          bash hack/verify-chart-images.sh
 
       - name: Create kind cluster
         if: steps.list-changed.outputs.changed == 'true'

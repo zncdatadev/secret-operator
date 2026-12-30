@@ -261,6 +261,11 @@ jobs:
         run: |
           make docker-build
           make csi-docker-build
+          docker run --rm "quay.io/zncdatadev/secret-operator:$VERSION" --version 2>&1 |
+            jq -e --arg version "$VERSION" '.AppVersion == $version and .GitCommit != "N/A" and .BuildTime != "N/A"'
+          docker run --rm "quay.io/zncdatadev/secret-csi-driver:$VERSION" --version 2>&1 |
+            jq -e --arg version "$VERSION" '.AppVersion == $version and .GitCommit != "N/A" and .BuildTime != "N/A"'
+          bash hack/verify-chart-images.sh
 
       - name: Create kind cluster
         uses: helm/kind-action@v1.15.2
@@ -283,7 +288,7 @@ jobs:
         run: |
           ct install \
             --charts deploy/helm/secret-operator \
-            --helm-extra-set-args="--set-string=image.csiDriver.tag=$VERSION" \
+            --helm-extra-set-args="--set-string=image.csiDriver.tag=$VERSION,postInstall.checkDaemonSet.image=quay.io/zncdatadev/tools:1.0.0-kubedoop$VERSION" \
             --config ./.github/configs/ct-install.yaml
 
   chart-e2e:

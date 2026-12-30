@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: main
-        image: quay.io/zncdatadev/testing-tools:0.1.0-kubedoop0.0.0-dev
+        image: (join('', ['quay.io/zncdatadev/testing-tools:0.1.0-kubedoop', ($values.kubedoop_version)]))
         env:
           - name: NAMESPACE
             valueFrom:
