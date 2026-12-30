@@ -283,7 +283,7 @@ jobs:
         run: |
           ct install \
             --charts deploy/helm/secret-operator \
-            --helm-extra-set-args="--set-string=image.csiDriver.tag=$VERSION" \
+            --helm-extra-set-args="--set-string=image.csiDriver.tag=$VERSION,postInstall.checkDaemonSet.image=quay.io/zncdatadev/tools:1.0.0-kubedoop$VERSION" \
             --config ./.github/configs/ct-install.yaml
 
   chart-e2e:
